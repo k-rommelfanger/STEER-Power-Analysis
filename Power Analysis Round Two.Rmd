@@ -1,0 +1,82 @@
+---
+title: "Learning Power Analysis"
+output: html_document
+date: "2026-04-24"
+editor_options: 
+  chunk_output_type: console
+---
+https://www.geeksforgeeks.org/data-analysis/power-analysis-in-statistics-with-r/ (potentially useful link for t test and ANOVA power analyses)
+
+https://ladal.edu.au/tutorials/power_analysis/power_analysis.html#ref-perugini2018practical
+
+What determines power?
+
+Power=1-B (probabilty of committing a Type II error-failing to reject null when it is false) Commonly let at 80%
+
+1) Effect Size: magnitude of difference expect to detect-distance between population means, strength of correlation, size of group difference
+
+    a) Cohen's d: comparing two means (t-tests)
+            1: small d>0.2
+            2: medium d>0.5
+            3: large d>0.8
+    b) Cohen's f: one way ANOVA
+            1: small>0.1
+            2: medium>0.25
+            3: large>0.4
+    c) Cohen's w: chi squared and goodness of fit tests
+            1:small>0.1
+            2:medium>0.3
+            3:large >0.5
+    d) Cohens f-squared: linear regression and GLM
+            1: small >0.02
+            2: medium>0.15
+            3: large>0.35
+    
+
+2) Sample Size (n): number of observations
+
+3) Variablity: data variation, standard deviation/residual variance
+
+4) Significance level (alpha): probability of committing a type I error (rejecting null when it is true) Typically set at 0.05
+
+
+
+If we wanted to run an anova comparing final heights across treatments
+```{r}
+library(pwr)
+
+#three treatments, small effect size
+pwr.anova.test(k=3, f=0.1, sig.level = 0.05, power=0.8)
+
+#would need 322 trees per treatment with 3 treatments and a small effect size 
+
+
+#three treatments, medium effect size
+pwr.anova.test(k=3, f=0.25, sig.level = 0.05, power=0.8)
+#would need 52 trees per treatment with 3 treatments and medium effect size
+
+#two treatments, small effect size
+pwr.anova.test(k=2, f=0.1, sig.level = 0.05, power=0.8)
+#would need an n of 393
+
+
+#two treatments, medium effect size
+pwr.anova.test(k=2, f=0.25, sig.level = 0.05, power=0.8)#would need 64 trees per treatment 
+
+```
+
+
+
+
+
+We are going to test for differences in survivorship across treatments
+```{r}
+
+```
+
+
+Also differences in growth over time across treatmentd
+```{r}
+
+```
+

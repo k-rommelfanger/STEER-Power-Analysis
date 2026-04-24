@@ -1,0 +1,157 @@
+---
+title: "Power Analysis"
+output: html_document
+date: "2026-04-14"
+editor_options: 
+  chunk_output_type: console
+---
+
+look at two levels of plant things (two sizes/ages)
+
+```{r }
+
+library(lme4)
+library(simr)
+#defining number of plots, clumps per plot, and trees per plot, saying I will sample every three months
+n_plots<-100
+n_clumps<-6
+n_trees<-3
+time_points<-seq(0,3, by=0.25)
+treatments<-c("young", "old")
+
+#creating an empty dataframe with all levels 
+data <- expand.grid(
+  plot = factor(1:n_plots),
+  clump_id = factor(1:n_clumps),
+  tree_id = factor(1:n_trees),
+  treatment = treatments,
+  time = time_points
+)
+
+data$clump <- interaction(data$plot, data$clump_id, drop = TRUE)
+
+#generating height data, assuming if trees are older at outplant will grow more and younger will grow less. want to detect a 25% difference, increasing height over time
+data$growth_mean <- 10 +
+  ifelse(data$treatment == "old", 2, 0) +
+  ifelse(data$treatment == "young", -2, 0) +
+  2 * data$time
+
+#taking expected growth values generated above and adding natural variation 
+data$growth <- rnorm(nrow(data), data$growth_mean, sd = 3)
+
+#make the model 
+model <- lmer(
+  growth ~ treatment + (1 | plot/clump_id),
+  data = data
+)
+
+#run power analysis
+powerSim(
+  model,
+  test = fixed("treatment:time"),
+  nsim = 50
+)
+
+```
+
+
+not looking over time, just looking at final growth three age levels
+```{r}
+#this is where i change the number of clumps per plot, number of plots, and the number of trees per clump
+n_plots <- 9
+n_clumps <- 3
+n_trees <- 3
+
+treatments <- c("young","medium", "old")
+
+#making a blank data frame, number of plots is 1-the number I set for n plots, and clump id is 1-number of clumps I set
+design_clumps <- expand.grid(
+  plot = factor(1:n_plots),
+  clump_id = factor(1:n_clumps)
+)
+
+
+#trying to make equal amount of treatments per plot
+design_clumps$treatment <- NA
+
+for (p in levels(design_clumps$plot)) {
+
+  idx <- design_clumps$plot == p
+
+  design_clumps$treatment[idx] <- sample(
+    rep(treatments, each = n_clumps / length(treatments))
+  )
+}
+
+#success! I double checked, I have two treatment clumps for each of the three treatments per plot
+
+
+#now adding on 3 trees
+  data <- merge(design_clumps,
+                expand.grid(tree_id = factor(1:n_trees)))
+
+data$clump <- interaction(data$plot, data$clump_id)
+
+#making data
+data$growth_mean <- 10 +
+  ifelse(data$treatment == "old", 2, 0) +
+  ifelse(data$treatment == "young", -2, 0)
+
+# plot-level variation
+plot_effect <- rnorm(n_plots, 0, 1.5)
+data$plot_eff <- plot_effect[data$plot]
+
+# clump-level variation
+n_clump_total <- n_plots * n_clumps
+clump_effect <- rnorm(n_clump_total, 0, 1)
+data$clump_eff <- clump_effect[as.numeric(data$clump)]
+
+# final outcome
+data$growth_final <- rnorm(
+  nrow(data),
+  data$growth_mean + data$plot_eff + data$clump_eff,
+  sd = 3
+)
+
+data$treatment <- factor(data$treatment,
+                         levels = c("young", "medium", "old"))
+
+
+model <- lmer(
+  growth_final ~ treatment + (1 | plot/clump),
+  data = data
+)
+
+
+
+powerSim(
+  model,
+  test = fcompare(growth_final ~ clump),
+  nsim = 100
+)
+
+```
+
+
+
+look at three levels of plant things (three sizes/young/old lots of leaves/old few leaves)
+```{r}
+
+```
+
+look at two levels of plant things; two levels of elevation/distance
+
+```{r}
+
+```
+
+look at three levels of plant things; two levels of elevation/distance
+```{r}
+
+```
+
+look at two levels of plant things; continuous elevation
+```{r}
+
+```
+
